@@ -1,0 +1,1121 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NF-Master — Emissão Automática de Notas Fiscais</title>
+  <link rel="icon" type="image/png" href="icone.png" />
+  <style>
+    :root {
+      --primary: #0D47A1;
+      --primary-dark: #093275;
+      --secondary: #00B4D8;
+      --accent: #FF9100;
+      --accent-hover: #e68200;
+      --bg: #F0F7FF;
+      --surface: #FFFFFF;
+      --text: #1E293B;
+      --muted: #64748B;
+      --border: #E2E8F0;
+      --success: #10B981;
+      --warning: #F59E0B;
+      --danger: #EF4444;
+      --info-bg: #E0F2FE;
+      --radius: 12px;
+      --shadow: 0 4px 20px rgba(13, 71, 161, 0.06);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      -webkit-user-select: none;
+      -moz-user-select: none;
+      -ms-user-select: none;
+      user-select: none;
+    }
+    input, textarea, select, .code-box {
+      -webkit-user-select: text;
+      -moz-user-select: text;
+      -ms-user-select: text;
+      user-select: text;
+    }
+
+    /* Header */
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--primary); font-weight: 800; font-size: 1.4rem; letter-spacing: -0.5px; }
+    .brand-icon { height: 40px; width: auto; object-fit: contain; display: block; }
+    .brand-logo { height: 34px; width: auto; object-fit: contain; display: block; }
+    @media (max-width: 820px) {
+      .brand-icon { height: 34px; }
+      .brand-logo { height: 28px; }
+    }
+    .header-controls { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .company-switcher {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--bg);
+      padding: 6px 14px;
+      border-radius: 999px;
+      border: 1px solid #BFDBFE;
+    }
+    .company-switcher label { font-size: 0.78rem; font-weight: 700; color: var(--primary); }
+    .company-switcher select {
+      border: none;
+      background: transparent;
+      color: var(--text);
+      font-weight: 600;
+      font-size: 0.85rem;
+      outline: none;
+      cursor: pointer;
+    }
+
+    /* Layout */
+    .app-container {
+      display: flex;
+      flex: 1;
+      max-width: 1280px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 24px 16px;
+      gap: 24px;
+    }
+
+    /* Sidebar */
+    nav.sidebar {
+      width: 235px;
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .nav-btn {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 14px;
+      border: none;
+      border-radius: 10px;
+      background: transparent;
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 0.92rem;
+      cursor: pointer;
+      text-align: left;
+      transition: all 0.15s;
+    }
+    .nav-btn:hover { background: #E2EFFE; color: var(--primary); }
+    .nav-btn.active { background: var(--primary); color: #fff; box-shadow: 0 4px 12px rgba(13, 71, 161, 0.25); }
+    .nav-btn svg { width: 18px; height: 18px; flex-shrink: 0; }
+
+    /* Neto Card in Sidebar */
+    .neto-mini {
+      margin-top: 16px;
+      background: var(--surface);
+      border: 1px solid #BAE6FD;
+      border-radius: var(--radius);
+      padding: 14px;
+      box-shadow: var(--shadow);
+    }
+    .neto-header { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+    .neto-header strong { font-size: 0.9rem; color: var(--primary); }
+    .neto-header small { display: block; font-size: 0.72rem; color: var(--secondary); font-weight: 700; }
+    .neto-msg { font-size: 0.82rem; color: var(--text); line-height: 1.45; }
+
+    /* Main Content */
+    main { flex: 1; min-width: 0; }
+    .tab-panel { display: none; animation: fadeIn 0.2s ease; }
+    .tab-panel.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+    .page-title { margin-bottom: 20px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
+    .page-title h1 { font-size: 1.55rem; color: var(--primary); font-weight: 800; }
+    .page-title p { color: var(--muted); font-size: 0.92rem; margin-top: 4px; }
+
+    /* Cards */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: var(--shadow);
+      margin-bottom: 18px;
+    }
+    .card h2 { font-size: 1.08rem; color: var(--primary); margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
+
+    /* Sub-tabs (Cadastrar NFs) */
+    .sub-tabs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+    .sub-tab-btn {
+      padding: 9px 16px;
+      border-radius: 999px;
+      border: 1px solid #BFDBFE;
+      background: var(--surface);
+      color: var(--primary);
+      font-weight: 700;
+      font-size: 0.85rem;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .sub-tab-btn:hover { background: #E0F2FE; }
+    .sub-tab-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+    /* Grid */
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 14px; }
+
+    /* KPI */
+    .kpi {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: var(--shadow);
+    }
+    .kpi .label { font-size: 0.76rem; color: var(--muted); font-weight: 700; text-transform: uppercase; }
+    .kpi .value { font-size: 1.6rem; font-weight: 800; color: var(--primary); margin-top: 6px; }
+    .kpi .note { font-size: 0.78rem; color: var(--muted); margin-top: 4px; }
+
+    /* Forms */
+    .form-group { margin-bottom: 14px; }
+    .form-group label { display: block; font-size: 0.82rem; font-weight: 700; color: var(--text); margin-bottom: 6px; }
+    .form-control {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid #CBD5E1;
+      border-radius: 8px;
+      font-size: 0.92rem;
+      color: var(--text);
+      outline: none;
+      transition: border 0.15s;
+    }
+    textarea.form-control { resize: vertical; min-height: 76px; }
+    .form-control:focus { border-color: var(--secondary); box-shadow: 0 0 0 3px rgba(0, 180, 216, 0.15); }
+    .input-row { display: flex; gap: 10px; }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 10px 18px;
+      border-radius: 8px;
+      border: none;
+      font-weight: 700;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-dark); }
+    .btn-secondary { background: #E0F2FE; color: var(--primary); }
+    .btn-secondary:hover { background: #BAE6FD; }
+    .btn-accent { background: var(--accent); color: #fff; box-shadow: 0 4px 12px rgba(255, 145, 0, 0.3); }
+    .btn-accent:hover { background: var(--accent-hover); transform: translateY(-1px); }
+    .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--muted); }
+    .btn-outline:hover { border-color: var(--primary); color: var(--primary); }
+    .btn-danger-outline { background: transparent; border: 1px solid #FECACA; color: #B91C1C; }
+    .btn-danger-outline:hover { background: #FEF2F2; }
+    .btn-sm { padding: 6px 10px; font-size: 0.78rem; }
+
+    /* Badges */
+    .badge { display: inline-flex; align-items: center; padding: 3px 9px; border-radius: 999px; font-size: 0.72rem; font-weight: 700; }
+    .b-ativo { background: #ECFDF5; color: #047857; }
+    .b-inativo { background: #F1F5F9; color: #64748B; }
+    .b-rejeitada { background: #FEF2F2; color: #B91C1C; }
+
+    /* Tables */
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+    th, td { padding: 12px 10px; text-align: left; border-bottom: 1px solid var(--border); vertical-align: middle; }
+    th { font-size: 0.76rem; text-transform: uppercase; color: var(--muted); font-weight: 700; background: #F8FAFC; }
+    tr:hover td { background: #F8FAFC; }
+
+    /* Neto Banner */
+    .neto-banner {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: #E0F2FE;
+      color: #0C4A6E;
+      border-left: 4px solid var(--secondary);
+      padding: 12px 14px;
+      border-radius: 8px;
+      font-size: 0.86rem;
+      line-height: 1.4;
+      margin-bottom: 16px;
+    }
+
+    /* Alert box */
+    .alert {
+      padding: 12px 14px;
+      border-radius: 8px;
+      font-size: 0.84rem;
+      line-height: 1.45;
+      margin-top: 12px;
+    }
+    .alert-warn { background: #FFFBEB; color: #78350F; border-left: 4px solid var(--warning); }
+
+    /* Accordion Automation */
+    .auto-list { display: flex; flex-direction: column; gap: 12px; }
+    .auto-item {
+      border: 2px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--surface);
+      overflow: hidden;
+      transition: border-color 0.15s;
+    }
+    .auto-item.selected { border-color: var(--primary); }
+    .auto-header {
+      padding: 16px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .auto-header:hover { background: #F8FAFC; }
+    .auto-header h3 { font-size: 1rem; color: var(--primary); margin-bottom: 3px; }
+    .auto-header p { font-size: 0.82rem; color: var(--muted); }
+    .status-dot {
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: #E2E8F0;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+    .auto-item.selected .status-dot { background: var(--success); color: #fff; }
+    .auto-body {
+      display: none;
+      padding: 0 16px 16px;
+      border-top: 1px solid var(--border);
+      background: #F8FAFC;
+    }
+    .auto-item.selected .auto-body { display: block; padding-top: 14px; }
+
+    .code-box {
+      background: #0F172A;
+      color: #E2E8F0;
+      padding: 14px;
+      border-radius: 8px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.82rem;
+      overflow-x: auto;
+      margin-top: 10px;
+      white-space: pre-wrap;
+    }
+
+    /* Toast */
+    #toast {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      background: var(--primary);
+      color: #fff;
+      padding: 12px 18px;
+      border-radius: 10px;
+      font-weight: 600;
+      font-size: 0.88rem;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+      transform: translateY(80px);
+      opacity: 0;
+      transition: all 0.25s;
+      z-index: 100;
+    }
+    #toast.show { transform: translateY(0); opacity: 1; }
+
+    @media (max-width: 820px) {
+      .app-container { flex-direction: column; }
+      nav.sidebar { width: 100%; flex-direction: row; overflow-x: auto; padding-bottom: 6px; }
+      .nav-btn { white-space: nowrap; }
+      .neto-mini { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Header -->
+  <header>
+    <a href="#" class="brand" onclick="return false;">
+      <img src="icone.png" alt="Ícone NF-Master" class="brand-icon" />
+      <img src="marca.png" alt="NF-Master — Emissão Automática de Notas Fiscais" class="brand-logo" />
+    </a>
+
+    <div class="header-controls">
+      <div class="company-switcher">
+        <label for="companySelect">Unidade:</label>
+        <select id="companySelect" onchange="switchCompany()">
+          <option value="matriz">Matriz — Interative Tecnologia LTDA</option>
+          <option value="filial1">Filial 01 — Interative São Paulo</option>
+          <option value="filial2">Filial 02 — Interative Rio</option>
+          <option value="consolidado">Visão Consolidada (Matriz + Filiais)</option>
+        </select>
+      </div>
+    </div>
+  </header>
+
+  <div class="app-container">
+    <!-- Sidebar -->
+    <nav class="sidebar">
+      <button class="nav-btn active" onclick="openTab('config', this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+        Configuração
+      </button>
+      <button class="nav-btn" onclick="openTab('modelos', this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2"/></svg>
+        Cadastrar NFs
+      </button>
+      <button class="nav-btn" onclick="openTab('emitir', this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+        Gerar NF Avulsa
+      </button>
+      <button class="nav-btn" onclick="openTab('notas', this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+        Minhas NFs
+      </button>
+      <button class="nav-btn" onclick="openTab('automacao', this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83 0 2 2 0 010-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 010-2.83 2 2 0 012.83 0l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 0 2 2 0 010 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
+        Automatizar NF
+      </button>
+      <button class="nav-btn" onclick="openTab('utilizacao', this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+        Utilização & Cobrança
+      </button>
+
+      <!-- Neto Assistant -->
+      <div class="neto-mini">
+        <div class="neto-header">
+          <svg width="34" height="34" viewBox="0 0 48 48" fill="none">
+            <rect x="8" y="10" width="32" height="24" rx="8" fill="#0D47A1"/>
+            <rect x="13" y="15" width="22" height="14" rx="4" fill="#0F172A"/>
+            <circle cx="19" cy="22" r="2.5" fill="#00B4D8"/>
+            <circle cx="29" cy="22" r="2.5" fill="#00B4D8"/>
+            <path d="M21 25.5c1.5 1.2 4.5 1.2 6 0" stroke="#10B981" stroke-width="2" stroke-linecap="round"/>
+            <rect x="21" y="4" width="6" height="6" rx="3" fill="#10B981"/>
+          </svg>
+          <div>
+            <strong>Neto</strong>
+            <small>Seu guia</small>
+          </div>
+        </div>
+        <p class="neto-msg" id="netoTip">
+          Informe o CNPJ para preenchermos os dados da sua empresa automaticamente.
+        </p>
+      </div>
+    </nav>
+
+    <!-- Main Area -->
+    <main>
+      <!-- TAB 1: CONFIGURAÇÃO -->
+      <section id="tab-config" class="tab-panel active">
+        <div class="page-title">
+          <h1>Configuração</h1>
+        </div>
+
+        <div class="neto-banner">
+          <svg width="32" height="32" viewBox="0 0 48 48" fill="none" style="flex-shrink:0;">
+            <rect x="8" y="10" width="32" height="24" rx="8" fill="#0D47A1"/>
+            <rect x="13" y="15" width="22" height="14" rx="4" fill="#0F172A"/>
+            <circle cx="19" cy="22" r="2.5" fill="#00B4D8"/>
+            <circle cx="29" cy="22" r="2.5" fill="#00B4D8"/>
+            <path d="M21 25.5c1.5 1.2 4.5 1.2 6 0" stroke="#10B981" stroke-width="2" stroke-linecap="round"/>
+            <rect x="21" y="4" width="6" height="6" rx="3" fill="#10B981"/>
+          </svg>
+          <div><strong>Neto:</strong> Digite o CNPJ e buscamos os dados da sua empresa automaticamente.</div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <h2>1. Identificação da Empresa</h2>
+            <div class="form-group">
+              <label>CNPJ</label>
+              <div class="input-row">
+                <input type="text" id="onbCnpj" class="form-control" placeholder="00.000.000/0000-00" maxlength="18" oninput="this.value = maskCnpj(this.value)" />
+                <button class="btn btn-primary" onclick="lookupCnpj()">Buscar</button>
+              </div>
+            </div>
+            <div id="onbResult" style="display:none; margin-top: 14px; font-size: 0.88rem; line-height: 1.8; background:#F8FAFC; padding:12px; border-radius:8px; border:1px solid var(--border);">
+              <div><strong>Razão Social:</strong> <span id="resRazao">—</span></div>
+              <div><strong>Município / UF:</strong> <span id="resCidade">—</span></div>
+              <div><strong>CNAE Principal:</strong> <span id="resCnae">—</span></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <h2>2. Autorização via Gov.br</h2>
+            <p style="font-size: 0.86rem; color: var(--muted); line-height: 1.5; margin-bottom: 12px;">
+              Para manter a sua segurança, o NF-Master <strong>não solicita sua senha do Gov.br</strong> nem exige o envio do certificado digital.
+            </p>
+            <div style="background: #F8FAFC; border: 1px solid var(--border); border-radius: 8px; padding: 14px; font-size: 0.84rem; line-height: 1.7;">
+              <div><strong>Passo 1:</strong> Acesse o <a href="https://cav.receita.fazenda.gov.br/" target="_blank" style="color:var(--primary); font-weight:700;">Portal de Serviços da Receita Federal</a>.</div>
+              <div><strong>Passo 2:</strong> Em <em>Nova Autorização</em>, informe o CNPJ da <strong>Interative</strong> (<em>00.000.000/0001-00</em>).</div>
+              <div><strong>Passo 3:</strong> Selecione o serviço de emissão de <strong>NFS-e Nacional</strong>.</div>
+            </div>
+            <div class="alert alert-warn">
+              <strong>Aviso:</strong> A emissão automatizada via API pode variar conforme o tipo de nota, regime tributário e regras específicas da prefeitura do município.
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: CADASTRAR NFs (MODELOS / FAVORITOS REUTILIZÁVEIS) -->
+      <section id="tab-modelos" class="tab-panel">
+        <div class="page-title">
+          <div>
+            <h1>Cadastrar NFs</h1>
+            <p>Cadastre uma vez, emita muitas vezes. Cada modelo salvo preserva a configuração fiscal reutilizável.</p>
+          </div>
+          <button class="btn btn-primary btn-sm" onclick="addNewTemplate()">+ Criar modelo</button>
+        </div>
+
+        <div class="sub-tabs">
+          <button class="sub-tab-btn active" data-type="nfs" onclick="switchDocType('nfs', this)">NFS — Meus serviços</button>
+          <button class="sub-tab-btn" data-type="nfe" onclick="switchDocType('nfe', this)">NF — Meus produtos</button>
+          <button class="sub-tab-btn" data-type="nfc" onclick="switchDocType('nfc', this)">NF — Minhas mercadorias</button>
+        </div>
+
+        <div class="card">
+          <h2 id="modeloTableTitle">NFS — Meus serviços (<span id="servCompanyName">Matriz</span>)</h2>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Apelido / Modelo</th>
+                  <th>Código Fiscal</th>
+                  <th>Tributos</th>
+                  <th>Status</th>
+                  <th>Ações</th>
+                </tr>
+              </thead>
+              <tbody id="modelosTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: GERAR NF AVULSA (FLUXO SIMPLIFICADO) -->
+      <section id="tab-emitir" class="tab-panel">
+        <div class="page-title">
+          <div>
+            <h1>Gerar NF Avulsa</h1>
+            <p>Selecione um modelo previamente cadastrado e informe apenas os dados variáveis da operação.</p>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <h2>Dados da Emissão</h2>
+            <div class="form-group">
+              <label>Modelo / Serviço salvo</label>
+              <select id="emitModelo" class="form-control"></select>
+            </div>
+            <div class="form-group">
+              <label>CPF ou CNPJ do Tomador</label>
+              <div class="input-row">
+                <input type="text" id="emitTomadorDoc" class="form-control" placeholder="Digite CPF ou CNPJ" maxlength="18" oninput="this.value = maskCpfCnpj(this.value)" />
+                <button class="btn btn-secondary btn-sm" onclick="lookupTomador()">Pesquisar</button>
+              </div>
+            </div>
+            <div class="form-group">
+              <label>Nome / Razão Social do Tomador</label>
+              <input type="text" id="emitTomadorNome" class="form-control" value="Mercado Exemplo LTDA" />
+            </div>
+            <div class="grid-2">
+              <div class="form-group">
+                <label>Data da execução</label>
+                <input type="date" id="emitData" class="form-control" value="2026-12-30" />
+              </div>
+              <div class="form-group">
+                <label>Valor (R$)</label>
+                <input type="number" id="emitValor" class="form-control" value="500.00" step="0.01" />
+              </div>
+            </div>
+            <div class="form-group">
+              <label>Observação / Descrição complementar (opcional)</label>
+              <textarea id="emitDescricao" class="form-control" placeholder="Ex.: Referente à competência dezembro/2026"></textarea>
+            </div>
+            <button class="btn btn-accent" style="width: 100%; padding: 13px;" onclick="emitirNota()">
+              Emitir Nota Fiscal
+            </button>
+          </div>
+
+          <div class="card">
+            <h2>Prévia Fiscal para Conferência</h2>
+            <div style="background: #F8FAFC; border: 1px dashed #94A3B8; border-radius: 10px; padding: 16px; font-size: 0.88rem; line-height: 1.75;">
+              <div><strong>Emissor:</strong> <span id="prevEmissor">Matriz — Interative Tecnologia LTDA</span></div>
+              <div><strong>Modelo selecionado:</strong> <span id="prevModelo">—</span></div>
+              <div><strong>Snapshot fiscal:</strong> <span id="prevFiscal">—</span></div>
+              <div><strong>Tomador:</strong> <span id="prevTomador">Mercado Exemplo LTDA</span></div>
+              <div><strong>Data de execução:</strong> <span id="prevData">30/12/2026</span></div>
+              <div><strong>Descrição:</strong> <span id="prevDescricao">—</span></div>
+              <div><strong>Valor:</strong> <span id="prevValor" style="color: var(--primary); font-weight: 800;">R$ 500,00</span></div>
+            </div>
+            <div class="alert alert-warn">
+              O snapshot fiscal do modelo utilizado é salvo com a nota para preservar o histórico mesmo se você editar o cadastro depois.
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 4: MINHAS NFS -->
+      <section id="tab-notas" class="tab-panel">
+        <div class="page-title">
+          <h1>Minhas NFs</h1>
+        </div>
+
+        <div class="card">
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Nº</th>
+                  <th>Unidade</th>
+                  <th>Tipo</th>
+                  <th>Tomador</th>
+                  <th>Modelo</th>
+                  <th>Data</th>
+                  <th>Valor</th>
+                  <th>Status</th>
+                  <th>Arquivos</th>
+                </tr>
+              </thead>
+              <tbody id="notasTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 5: AUTOMATIZAR NF (ACORDEÃO) -->
+      <section id="tab-automacao" class="tab-panel">
+        <div class="page-title">
+          <div>
+            <h1>Automatizar NF</h1>
+            <p>Envie o identificador do modelo cadastrado + os dados variáveis da operação (uma modalidade ativa por unidade).</p>
+          </div>
+        </div>
+
+        <div class="auto-list" id="autoList"></div>
+      </section>
+
+      <!-- TAB 6: UTILIZAÇÃO & COBRANÇA -->
+      <section id="tab-utilizacao" class="tab-panel">
+        <div class="page-title">
+          <div>
+            <h1>Utilização & Cobrança</h1>
+            <p>Cada licença inclui uma cota de 10 notas por ciclo. O excedente é cobrado por nota autorizada.</p>
+          </div>
+        </div>
+
+        <div class="grid-4" style="margin-bottom: 18px;">
+          <div class="kpi">
+            <div class="label">Licenças ativas</div>
+            <div class="value" id="kpiLicencas">1</div>
+            <div class="note" id="kpiLicencasNote">Matriz ativa</div>
+          </div>
+          <div class="kpi">
+            <div class="label">Autorizadas no ciclo</div>
+            <div class="value" id="kpiAutorizadas">0</div>
+            <div class="note" id="kpiOutras">0 rejeitadas • 0 canceladas</div>
+          </div>
+          <div class="kpi">
+            <div class="label">Cota do ciclo</div>
+            <div class="value" id="kpiCota">10 NFs</div>
+            <div class="note">Ciclo atual: 19/12 a 19/01</div>
+          </div>
+          <div class="kpi">
+            <div class="label">Previsão de fatura</div>
+            <div class="value" id="kpiValor">R$ 10,00</div>
+            <div class="note">Valor ilustrativo (R$ 1,00/NF)</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Demonstrativo por Unidade (Consolidado na Matriz via Asaas)</h2>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Unidade</th>
+                  <th>CNPJ</th>
+                  <th>Autorizadas</th>
+                  <th>Cota incluída</th>
+                  <th>Faturável no ciclo</th>
+                  <th>Valor ilustrativo</th>
+                </tr>
+              </thead>
+              <tbody id="billingTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="toast">Ação realizada!</div>
+
+  <script>
+    const UNIT_PRICE = 1.00;
+    const QUOTA_NFS = 10;
+
+    const state = {
+      selected: 'matriz',
+      docType: 'nfs',
+      companies: {
+        matriz: {
+          name: 'Matriz — Interative Tecnologia LTDA',
+          short: 'Matriz',
+          cnpj: '12.345.678/0001-90',
+          autoMode: 'api',
+          models: {
+            nfs: [
+              { id: 'srv_01', name: 'Manutenção de Computadores', code: 'NBS 1.1502', tax: 'ISS 2% • v2026', active: true },
+              { id: 'srv_02', name: 'Consultoria em TI', code: 'NBS 1.1501', tax: 'ISS 2% • v2026', active: true }
+            ],
+            nfe: [
+              { id: 'prd_01', name: 'Kit Roteador Empresarial', code: 'NCM 8517.62.41', tax: 'ICMS • v2026', active: true }
+            ],
+            nfc: [
+              { id: 'mer_01', name: 'Cabo de Rede Cat6 (m)', code: 'NCM 8544.49.00', tax: 'ICMS / PIS / COFINS', active: true }
+            ]
+          }
+        },
+        filial1: {
+          name: 'Filial 01 — Interative São Paulo',
+          short: 'Filial 01',
+          cnpj: '12.345.678/0002-71',
+          autoMode: 'webhook',
+          models: {
+            nfs: [
+              { id: 'srv_03', name: 'Treinamento em Tecnologia', code: 'NBS 1.2201', tax: 'ISS 5% • v2026', active: true }
+            ],
+            nfe: [],
+            nfc: []
+          }
+        },
+        filial2: {
+          name: 'Filial 02 — Interative Rio',
+          short: 'Filial 02',
+          cnpj: '12.345.678/0003-52',
+          autoMode: 'email',
+          models: {
+            nfs: [
+              { id: 'srv_04', name: 'Assessoria Empresarial', code: 'NBS 1.1401', tax: 'ISS 3% • v2026', active: true }
+            ],
+            nfe: [],
+            nfc: []
+          }
+        }
+      },
+      notas: [
+        { num: 1042, company: 'matriz', type: 'NFS-e', tomador: 'Alfa Comércio LTDA', model: 'Consultoria em TI', date: '2026-12-26', value: 1200.00, status: 'Autorizada' },
+        { num: 1041, company: 'matriz', type: 'NFS-e', tomador: 'Clínica Vida Nova', model: 'Manutenção de Computadores', date: '2026-12-24', value: 3500.00, status: 'Autorizada' },
+        { num: 1040, company: 'filial1', type: 'NFS-e', tomador: 'Escola Futuro SP', model: 'Treinamento em Tecnologia', date: '2026-12-23', value: 850.00, status: 'Autorizada' },
+        { num: 1039, company: 'filial1', type: 'NFS-e', tomador: 'Padaria Central', model: 'Treinamento em Tecnologia', date: '2026-12-22', value: 450.00, status: 'Rejeitada' },
+        { num: 1038, company: 'filial2', type: 'NFS-e', tomador: 'Rio Serviços SA', model: 'Assessoria Empresarial', date: '2026-12-21', value: 980.00, status: 'Autorizada' }
+      ],
+      nextNum: 1043
+    };
+
+    const docTypeLabels = {
+      nfs: 'NFS — Meus serviços',
+      nfe: 'NF — Meus produtos',
+      nfc: 'NF — Minhas mercadorias'
+    };
+
+    const autoItems = [
+      {
+        mode: 'webhook',
+        title: 'Webhook',
+        short: 'Receba eventos de um sistema externo e dispare a emissão automaticamente.',
+        desc: 'Envie o ID do modelo salvo + os dados variáveis da operação.',
+        code: `POST https://api.nfmaster.com.br/v1/webhooks/emitir
+Authorization: Bearer ••••••••
+{ "modelo_id": "srv_01", "tomador_doc": "98765432000110", "valor": 500.00 }`
+      },
+      {
+        mode: 'email',
+        title: 'E-mail',
+        short: 'Encaminhe os dados da venda para uma caixa segura do NF-Master.',
+        desc: 'Informe o apelido do modelo salvo, CPF/CNPJ do tomador e valor.',
+        code: `Para: emitir+12345678000190@nfmaster.com.br
+Assunto: Emitir srv_01 | 98.765.432/0001-10 | R$ 500,00`
+      },
+      {
+        mode: 'api',
+        title: 'API',
+        short: 'Integre diretamente o seu ERP ou SaaS via REST autenticado.',
+        desc: 'Referencie o identificador do modelo cadastrado e passe os dados variáveis.',
+        code: `curl -X POST https://api.nfmaster.com.br/v1/emitir \
+  -H "Authorization: Bearer SEU_TOKEN_BACKEND" \
+  -d '{"modelo_id":"srv_01","tomador_doc":"98765432000110","valor":500.00}'`
+      },
+      {
+        mode: 'endpoint',
+        title: 'Endpoint',
+        short: 'Envie um JSON simplificado para uma URL exclusiva do CNPJ.',
+        desc: 'URL dedicada para disparar notas usando seus modelos pré-configurados.',
+        code: `https://in.nfmaster.com.br/c/12345678000190/emitir`
+      },
+      {
+        mode: 'whatsapp',
+        title: 'WhatsApp Bot',
+        short: 'Emita notas conversando direto com o assistente no WhatsApp.',
+        desc: 'Escolha o modelo favorito, informe tomador e valor direto no chat.',
+        code: `Você: "Emitir Manutenção R$ 500 para 98.765.432/0001-10"
+Neto: "Prévia pronta! Responda 1 para confirmar."`
+      }
+    ];
+
+    const tips = {
+      config: 'Informe o CNPJ para preenchermos os dados da sua empresa automaticamente.',
+      modelos: 'Cadastre seus modelos uma vez (serviços, produtos ou mercadorias) e reutilize em todas as emissões.',
+      emitir: 'Selecione o modelo salvo, informe tomador e valor, confira a prévia e emita.',
+      notas: 'Cada nota guarda um snapshot fiscal imutável do modelo usado no momento da emissão.',
+      automacao: 'Na automação, basta enviar o ID do modelo salvo e os dados variáveis.',
+      utilizacao: 'Notas rejeitadas ou canceladas não consomem sua cota do ciclo.'
+    };
+
+    function maskCnpj(v) {
+      v = v.replace(/\D/g, '').slice(0, 14);
+      v = v.replace(/^(\d{2})(\d)/, '$1.$2');
+      v = v.replace(/^(\d{2})\.(\d{3})(\d)/, '$1.$2.$3');
+      v = v.replace(/\.(\d{3})(\d)/, '.$1/$2');
+      v = v.replace(/(\d{4})(\d)/, '$1-$2');
+      return v;
+    }
+
+    function maskCpfCnpj(v) {
+      v = v.replace(/\D/g, '').slice(0, 14);
+      if (v.length <= 11) {
+        v = v.replace(/(\d{3})(\d)/, '$1.$2');
+        v = v.replace(/(\d{3})(\d)/, '$1.$2');
+        v = v.replace(/(\d{3})(\d{1,2})$/, '$1-$2');
+      } else {
+        v = v.replace(/^(\d{2})(\d)/, '$1.$2');
+        v = v.replace(/^(\d{2})\.(\d{3})(\d)/, '$1.$2.$3');
+        v = v.replace(/\.(\d{3})(\d)/, '.$1/$2');
+        v = v.replace(/(\d{4})(\d)/, '$1-$2');
+      }
+      return v;
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 2800);
+    }
+
+    function openTab(tabId, btn) {
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById('tab-' + tabId).classList.add('active');
+      if (btn) btn.classList.add('active');
+      document.getElementById('netoTip').textContent = tips[tabId] || '';
+      renderAll();
+    }
+
+    function switchDocType(type, btn) {
+      state.docType = type;
+      document.querySelectorAll('.sub-tab-btn').forEach(b => b.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+      renderModels();
+    }
+
+    function switchCompany() {
+      state.selected = document.getElementById('companySelect').value;
+      renderAll();
+      showToast('Unidade alterada!');
+    }
+
+    async function lookupCnpj() {
+      const digits = document.getElementById('onbCnpj').value.replace(/\D/g, '');
+      if (digits.length !== 14) {
+        showToast('Digite os 14 números do CNPJ.');
+        return;
+      }
+      showToast('Consultando Receita Federal...');
+      try {
+        const res = await fetch(`https://brasilapi.com.br/api/cnpj/v1/${digits}`);
+        if (!res.ok) throw new Error('Não encontrado');
+        const data = await res.json();
+        document.getElementById('resRazao').textContent = data.razao_social || '—';
+        document.getElementById('resCidade').textContent = `${data.municipio || '—'} / ${data.uf || '—'} (IBGE ${data.codigo_municipio_ibge || '—'})`;
+        document.getElementById('resCnae').textContent = `${data.cnae_fiscal || ''} - ${data.cnae_fiscal_descricao || '—'}`;
+        document.getElementById('onbResult').style.display = 'block';
+        showToast('Dados da empresa preenchidos!');
+      } catch (err) {
+        showToast('CNPJ não encontrado ou erro na consulta.');
+      }
+    }
+
+    async function lookupTomador() {
+      const digits = document.getElementById('emitTomadorDoc').value.replace(/\D/g, '');
+      if (digits.length !== 14) {
+        showToast('Para busca automática, informe um CNPJ (14 dígitos).');
+        return;
+      }
+      showToast('Buscando tomador...');
+      try {
+        const res = await fetch(`https://brasilapi.com.br/api/cnpj/v1/${digits}`);
+        if (!res.ok) throw new Error('Não encontrado');
+        const data = await res.json();
+        document.getElementById('emitTomadorNome').value = data.razao_social || data.nome_fantasia || '';
+        updatePreview();
+        showToast('Tomador preenchido com sucesso!');
+      } catch (err) {
+        showToast('CNPJ não encontrado. Digite o nome manualmente.');
+      }
+    }
+
+    function getActiveModelsForCompany(key) {
+      const m = state.companies[key].models;
+      return [...m.nfs, ...m.nfe, ...m.nfc].filter(x => x.active);
+    }
+
+    function renderEmitSelect() {
+      const key = state.selected === 'consolidado' ? 'matriz' : state.selected;
+      const list = getActiveModelsForCompany(key);
+      const sel = document.getElementById('emitModelo');
+      const prevVal = sel.value;
+      sel.innerHTML = list.length
+        ? list.map(m => `<option value="${m.id}">${m.name} (${m.code})</option>`).join('')
+        : '<option value="">Nenhum modelo ativo</option>';
+      if (list.some(m => m.id === prevVal)) sel.value = prevVal;
+    }
+
+    function updatePreview() {
+      const key = state.selected === 'consolidado' ? 'matriz' : state.selected;
+      const list = getActiveModelsForCompany(key);
+      const selectedId = document.getElementById('emitModelo').value;
+      const mod = list.find(x => x.id === selectedId);
+      document.getElementById('prevEmissor').textContent = state.companies[key].name;
+      document.getElementById('prevModelo').textContent = mod ? mod.name : '—';
+      document.getElementById('prevFiscal').textContent = mod ? `${mod.code} • ${mod.tax}` : '—';
+      document.getElementById('prevTomador').textContent = document.getElementById('emitTomadorNome').value || '—';
+      const rawDate = document.getElementById('emitData').value;
+      document.getElementById('prevData').textContent = rawDate ? rawDate.split('-').reverse().join('/') : '—';
+      document.getElementById('prevDescricao').textContent = document.getElementById('emitDescricao').value || 'Padrão do modelo';
+      const val = parseFloat(document.getElementById('emitValor').value || 0);
+      document.getElementById('prevValor').textContent = val.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    }
+
+    ['emitModelo', 'emitTomadorNome', 'emitData', 'emitDescricao', 'emitValor'].forEach(id => {
+      document.getElementById(id).addEventListener('input', updatePreview);
+      document.getElementById(id).addEventListener('change', updatePreview);
+    });
+
+    function emitirNota() {
+      const targetCompany = state.selected === 'consolidado' ? 'matriz' : state.selected;
+      const list = getActiveModelsForCompany(targetCompany);
+      const mod = list.find(x => x.id === document.getElementById('emitModelo').value);
+      if (!mod) {
+        showToast('Selecione um modelo ativo antes de emitir.');
+        return;
+      }
+      const nota = {
+        num: state.nextNum++,
+        company: targetCompany,
+        type: mod.code.startsWith('NBS') ? 'NFS-e' : 'NF-e',
+        tomador: document.getElementById('emitTomadorNome').value || 'Cliente',
+        model: mod.name,
+        date: document.getElementById('emitData').value,
+        value: parseFloat(document.getElementById('emitValor').value || 0),
+        status: 'Autorizada'
+      };
+      state.notas.unshift(nota);
+      renderAll();
+      showToast(`${nota.type} #${nota.num} autorizada com sucesso!`);
+    }
+
+    function addNewTemplate() {
+      const key = state.selected === 'consolidado' ? 'matriz' : state.selected;
+      const type = state.docType;
+      const newId = type + '_' + Math.floor(Math.random() * 900 + 100);
+      state.companies[key].models[type].push({
+        id: newId,
+        name: type === 'nfs' ? 'Novo Serviço' : (type === 'nfe' ? 'Novo Produto' : 'Nova Mercadoria'),
+        code: type === 'nfs' ? 'NBS 0.0000' : 'NCM 0000.00.00',
+        tax: 'Configurar • v2026',
+        active: true
+      });
+      renderAll();
+      showToast('Modelo criado! Clique em Editar para configurar.');
+    }
+
+    function toggleModelActive(key, type, idx) {
+      const item = state.companies[key].models[type][idx];
+      item.active = !item.active;
+      renderAll();
+      showToast(item.active ? 'Modelo reativado!' : 'Modelo desativado!');
+    }
+
+    function renderModels() {
+      const key = state.selected === 'consolidado' ? 'matriz' : state.selected;
+      const comp = state.companies[key];
+      const list = comp.models[state.docType] || [];
+      document.getElementById('modeloTableTitle').innerHTML = `${docTypeLabels[state.docType]} (<span id="servCompanyName">${comp.short}</span>)`;
+      document.getElementById('modelosTableBody').innerHTML = list.length
+        ? list.map((m, idx) => `
+          <tr>
+            <td><strong>${m.name}</strong><br><small style="color:var(--muted);">ID: ${m.id}</small></td>
+            <td>${m.code}</td>
+            <td>${m.tax}</td>
+            <td><span class="badge ${m.active ? 'b-ativo' : 'b-inativo'}">${m.active ? 'Ativo' : 'Inativo'}</span></td>
+            <td>
+              <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                <button class="btn btn-outline btn-sm" onclick="showToast('Visualização de snapshot fiscal (simulação)')">Visualizar</button>
+                <button class="btn btn-secondary btn-sm" onclick="showToast('Edição de modelo gera nova versão (simulação)')">Editar</button>
+                <button class="btn btn-danger-outline btn-sm" onclick="toggleModelActive('${key}', '${state.docType}', ${idx})">${m.active ? 'Desativar' : 'Ativar'}</button>
+              </div>
+            </td>
+          </tr>
+        `).join('')
+        : '<tr><td colspan="5" style="text-align:center; color:var(--muted); padding:20px;">Nenhum modelo cadastrado nesta categoria ainda.</td></tr>';
+    }
+
+    function renderNotas() {
+      const list = state.selected === 'consolidado'
+        ? state.notas
+        : state.notas.filter(n => n.company === state.selected);
+      document.getElementById('notasTableBody').innerHTML = list.map(n => `
+        <tr>
+          <td><strong>#${n.num}</strong></td>
+          <td>${state.companies[n.company].short}</td>
+          <td>${n.type}</td>
+          <td>${n.tomador}</td>
+          <td>${n.model}</td>
+          <td>${n.date}</td>
+          <td>${n.value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}</td>
+          <td><span class="badge ${n.status === 'Autorizada' ? 'b-ativo' : 'b-rejeitada'}">${n.status}</span></td>
+          <td>
+            <button class="btn btn-outline btn-sm" onclick="showToast('XML baixado (simulação)')">XML</button>
+            <button class="btn btn-outline btn-sm" onclick="showToast('PDF aberto (simulação)')">PDF</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function selectAutoMode(mode) {
+      const key = state.selected === 'consolidado' ? 'matriz' : state.selected;
+      state.companies[key].autoMode = mode;
+      renderAutomation();
+      showToast(`Modalidade "${mode.toUpperCase()}" ativada!`);
+    }
+
+    function copyText(text) {
+      navigator.clipboard.writeText(text).then(() => showToast('Configuração copiada!'));
+    }
+
+    function renderAutomation() {
+      const key = state.selected === 'consolidado' ? 'matriz' : state.selected;
+      const activeMode = state.companies[key].autoMode;
+      document.getElementById('autoList').innerHTML = autoItems.map(item => {
+        const isSelected = item.mode === activeMode;
+        return `
+          <div class="auto-item ${isSelected ? 'selected' : ''}">
+            <div class="auto-header" onclick="selectAutoMode('${item.mode}')">
+              <div>
+                <h3>${item.title}</h3>
+                <p>${item.short}</p>
+              </div>
+              <span class="status-dot">${isSelected ? 'Ativa' : 'Selecionar'}</span>
+            </div>
+            <div class="auto-body">
+              <p style="font-size:0.86rem; color:var(--muted);">${item.desc}</p>
+              <div class="code-box">${item.code}</div>
+              <button class="btn btn-secondary btn-sm" style="margin-top:10px;" onclick="copyText(autoItems.find(x => x.mode === '${item.mode}').code)">Copiar configuração</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderBilling() {
+      const keys = state.selected === 'consolidado' ? Object.keys(state.companies) : [state.selected];
+      let totalLic = 0, totalAut = 0, totalRej = 0, totalCanc = 0, totalVal = 0;
+      document.getElementById('billingTableBody').innerHTML = keys.map(k => {
+        const c = state.companies[k];
+        const aut = state.notas.filter(n => n.company === k && n.status === 'Autorizada').length;
+        const rej = state.notas.filter(n => n.company === k && n.status === 'Rejeitada').length;
+        const canc = state.notas.filter(n => n.company === k && n.status === 'Cancelada').length;
+        const billable = Math.max(aut, QUOTA_NFS);
+        const val = billable * UNIT_PRICE;
+        totalLic += 1;
+        totalAut += aut;
+        totalRej += rej;
+        totalCanc += canc;
+        totalVal += val;
+        return `
+          <tr>
+            <td><strong>${c.short}</strong></td>
+            <td>${c.cnpj}</td>
+            <td>${aut}</td>
+            <td>${QUOTA_NFS} NFs</td>
+            <td>${billable} NFs</td>
+            <td><strong>${val.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}</strong></td>
+          </tr>
+        `;
+      }).join('');
+
+      document.getElementById('kpiLicencas').textContent = totalLic;
+      document.getElementById('kpiLicencasNote').textContent = totalLic === 1
+        ? state.companies[keys[0]].short + ' ativa'
+        : '1 Matriz + 2 Filiais';
+      document.getElementById('kpiAutorizadas').textContent = totalAut;
+      document.getElementById('kpiOutras').textContent = `${totalRej} rejeitadas • ${totalCanc} canceladas`;
+      document.getElementById('kpiCota').textContent = `${totalLic * QUOTA_NFS} NFs`;
+      document.getElementById('kpiValor').textContent = totalVal.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    }
+
+    function renderAll() {
+      renderModels();
+      renderEmitSelect();
+      updatePreview();
+      renderNotas();
+      renderAutomation();
+      renderBilling();
+    }
+
+    // Proteção anti-cópia básica (client-side)
+    document.addEventListener('contextmenu', function (e) {
+      e.preventDefault();
+      showToast('Ação desabilitada neste protótipo.');
+    });
+    document.addEventListener('dragstart', function (e) { e.preventDefault(); });
+    document.addEventListener('keydown', function (e) {
+      const key = (e.key || '').toLowerCase();
+      const isInput = ['input', 'textarea', 'select'].includes((e.target.tagName || '').toLowerCase());
+      if (e.key === 'F12') { e.preventDefault(); return false; }
+      if (e.ctrlKey && e.shiftKey && ['i', 'j', 'c'].includes(key)) { e.preventDefault(); return false; }
+      if (e.ctrlKey && ['u', 's'].includes(key)) { e.preventDefault(); return false; }
+      if (e.ctrlKey && key === 'c' && !isInput) { e.preventDefault(); showToast('Cópia desabilitada neste protótipo.'); return false; }
+    });
+
+    renderAll();
+  </script>
+</body>
+</html>

@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NF-Master — Emissão Automática de Notas Fiscais</title>
+  <link rel="icon" type="image/png" href="icone.png" />
+  <style>
+    :root {
+      --primary: #0D47A1;
+      --primary-dark: #093275;
+      --secondary: #00B4D8;
+      --accent: #FF9100;
+      --accent-hover: #e68200;
+      --bg: #F0F7FF;
+      --surface: #FFFFFF;
+      --text: #1E293B;
+      --muted: #64748B;
+      --border: #E2E8F0;
+      --success: #10B981;
+      --danger: #EF4444;
+      --radius: 14px;
+      --shadow: 0 8px 30px rgba(13, 71, 161, 0.08);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+    input, textarea, select { -webkit-user-select: text; user-select: text; }
+
+    /* Header */
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      position: sticky;
+      top: 0;
+      z-index: 40;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; }
+    .brand-icon { height: 40px; width: auto; display: block; }
+    .brand-logo { height: 34px; width: auto; display: block; }
+    .header-actions { display: flex; align-items: center; gap: 10px; }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 10px 20px;
+      border-radius: 9px;
+      border: none;
+      font-weight: 700;
+      font-size: 0.92rem;
+      cursor: pointer;
+      transition: all 0.15s;
+      text-decoration: none;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-dark); }
+    .btn-accent { background: var(--accent); color: #fff; box-shadow: 0 4px 14px rgba(255, 145, 0, 0.32); }
+    .btn-accent:hover { background: var(--accent-hover); transform: translateY(-1px); }
+    .btn-outline { background: transparent; border: 1.5px solid #BFDBFE; color: var(--primary); }
+    .btn-outline:hover { background: #E0F2FE; }
+    .btn-lg { padding: 14px 28px; font-size: 1rem; }
+
+    /* Hero */
+    .hero {
+      max-width: 1120px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 64px 20px 44px;
+      text-align: center;
+    }
+    .hero-tag {
+      display: inline-block;
+      background: #E0F2FE;
+      color: var(--primary);
+      font-weight: 700;
+      font-size: 0.8rem;
+      padding: 6px 14px;
+      border-radius: 999px;
+      margin-bottom: 18px;
+    }
+    .hero h1 {
+      font-size: clamp(2rem, 4.5vw, 3.1rem);
+      font-weight: 800;
+      color: var(--primary);
+      line-height: 1.15;
+      letter-spacing: -0.8px;
+      max-width: 820px;
+      margin: 0 auto 18px;
+    }
+    .hero h1 span { color: #0096C7; }
+    .hero p {
+      font-size: 1.1rem;
+      color: var(--muted);
+      max-width: 660px;
+      margin: 0 auto 30px;
+      line-height: 1.6;
+    }
+    .hero-ctas { display: flex; justify-content: center; gap: 14px; flex-wrap: wrap; }
+
+    /* Features */
+    .section {
+      max-width: 1120px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 24px 20px 56px;
+    }
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 20px;
+    }
+    .feature-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+      box-shadow: var(--shadow);
+    }
+    .feature-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 10px;
+      background: #E0F2FE;
+      color: var(--primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 14px;
+      font-size: 1.3rem;
+      font-weight: 800;
+    }
+    .feature-card h3 { font-size: 1.08rem; color: var(--primary); margin-bottom: 8px; }
+    .feature-card p { font-size: 0.9rem; color: var(--muted); line-height: 1.55; }
+
+    /* Pricing highlight */
+    .pricing-box {
+      background: var(--surface);
+      border: 2px solid #BFDBFE;
+      border-radius: 18px;
+      padding: 36px 28px;
+      max-width: 680px;
+      margin: 0 auto;
+      text-align: center;
+      box-shadow: var(--shadow);
+    }
+    .pricing-box h2 { color: var(--primary); font-size: 1.5rem; margin-bottom: 8px; }
+    .price-value { font-size: 2.6rem; font-weight: 800; color: var(--primary); margin: 14px 0 4px; }
+    .price-value small { font-size: 1rem; font-weight: 600; color: var(--muted); }
+    .pricing-box p { color: var(--muted); font-size: 0.95rem; margin-bottom: 20px; line-height: 1.5; }
+
+    /* Footer */
+    footer {
+      margin-top: auto;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      padding: 20px;
+      text-align: center;
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 100;
+      backdrop-filter: blur(2px);
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--surface);
+      border-radius: 16px;
+      width: 100%;
+      max-width: 460px;
+      max-height: 92vh;
+      overflow-y: auto;
+      padding: 26px;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.22);
+      position: relative;
+      animation: popIn 0.2s ease;
+    }
+    @keyframes popIn { from { opacity: 0; transform: scale(0.96); } to { opacity: 1; transform: scale(1); } }
+    .modal-close {
+      position: absolute;
+      top: 14px;
+      right: 16px;
+      border: none;
+      background: transparent;
+      font-size: 1.5rem;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .modal h2 { font-size: 1.35rem; color: var(--primary); margin-bottom: 6px; }
+    .modal p.sub { font-size: 0.88rem; color: var(--muted); margin-bottom: 18px; line-height: 1.45; }
+
+    .form-group { margin-bottom: 14px; }
+    .form-group label { display: block; font-size: 0.82rem; font-weight: 700; color: var(--text); margin-bottom: 5px; }
+    .form-control {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid #CBD5E1;
+      border-radius: 8px;
+      font-size: 0.92rem;
+      outline: none;
+    }
+    .form-control:focus { border-color: var(--secondary); box-shadow: 0 0 0 3px rgba(0, 180, 216, 0.15); }
+    .input-row { display: flex; gap: 8px; }
+
+    .check-group { display: flex; align-items: flex-start; gap: 9px; font-size: 0.82rem; color: var(--muted); margin-bottom: 10px; line-height: 1.4; }
+    .check-group input { margin-top: 3px; cursor: pointer; }
+    .check-group a { color: var(--primary); font-weight: 600; text-decoration: none; }
+
+    .error-msg { color: var(--danger); font-size: 0.8rem; font-weight: 600; margin-top: 4px; display: none; }
+    .success-box { text-align: center; padding: 14px 4px; }
+    .success-icon {
+      width: 58px;
+      height: 58px;
+      border-radius: 50%;
+      background: #ECFDF5;
+      color: var(--success);
+      font-size: 1.8rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 14px;
+    }
+
+    @media (max-width: 640px) {
+      .brand-icon { height: 32px; }
+      .brand-logo { height: 26px; }
+      header { padding: 12px 16px; }
+      .hero { padding: 40px 16px 28px; }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <a href="#" class="brand" onclick="return false;">
+      <img src="icone.png" alt="Ícone NF-Master" class="brand-icon" />
+      <img src="marca.png" alt="NF-Master — Emissão Automática de Notas Fiscais" class="brand-logo" />
+    </a>
+    <div class="header-actions">
+      <button class="btn btn-outline" onclick="openModal('loginModal')">Fazer login</button>
+      <button class="btn btn-accent" onclick="openModal('signupModal')">Contratar agora</button>
+    </div>
+  </header>
+
+  <section class="hero">
+    <span class="hero-tag">Menos burocracia • Mais velocidade</span>
+    <h1>Emita suas notas fiscais em segundos, <span>sem complicação</span></h1>
+    <p>
+      Cadastre seus modelos uma vez e emita quantas vezes precisar. A complexidade fiscal e de integração fica na nossa infraestrutura.
+    </p>
+    <div class="hero-ctas">
+      <button class="btn btn-accent btn-lg" onclick="openModal('signupModal')">Contratar agora</button>
+      <button class="btn btn-outline btn-lg" onclick="openModal('loginModal')">Já sou cliente — Entrar</button>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="features-grid">
+      <div class="feature-card">
+        <div class="feature-icon">1</div>
+        <h3>Cadastre uma vez, emita sempre</h3>
+        <p>Configure seus modelos de serviços, produtos ou mercadorias uma única vez. Na emissão, informe só tomador e valor.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">2</div>
+        <h3>Sem enviar certificado digital</h3>
+        <p>Você não precisa compartilhar sua senha do Gov.br nem enviar seu arquivo de certificado digital para terceiros.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">3</div>
+        <h3>Automação pronta para escalar</h3>
+        <p>Emita pelo painel ou integre via API, Webhook, E-mail ou WhatsApp Bot usando apenas o identificador do modelo salvo.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" style="padding-top: 0;">
+    <div class="pricing-box">
+      <h2>Modelo simples e transparente</h2>
+      <p>Pague apenas pelo que realmente é autorizado. Notas rejeitadas ou canceladas não consomem sua cota.</p>
+      <div class="price-value">10 NFs <small>/ ciclo incluídas</small></div>
+      <p style="font-size:0.86rem;">Excedente cobrado por nota autorizada. Sem fidelidade e com visão consolidada de Matriz e Filiais.</p>
+      <button class="btn btn-primary btn-lg" onclick="openModal('signupModal')">Criar minha conta</button>
+    </div>
+  </section>
+
+  <footer>
+    NF-Master — Emissão Automática de Notas Fiscais • Protótipo em validação
+  </footer>
+
+  <!-- MODAL: LOGIN -->
+  <div class="modal-backdrop" id="loginModal">
+    <div class="modal">
+      <button class="modal-close" onclick="closeModal('loginModal')">&times;</button>
+      <h2>Acessar o NF-Master</h2>
+      <p class="sub">Entre com seu e-mail e senha para acessar o painel.</p>
+      <form onsubmit="handleLogin(event)">
+        <div class="form-group">
+          <label>E-mail</label>
+          <input type="email" id="loginEmail" class="form-control" placeholder="voce@empresa.com.br" required />
+        </div>
+        <div class="form-group">
+          <label>Senha</label>
+          <input type="password" id="loginPass" class="form-control" placeholder="Sua senha" required />
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%; margin-top:6px;">Entrar no painel</button>
+      </form>
+      <p style="text-align:center; font-size:0.84rem; color:var(--muted); margin-top:14px;">
+        Ainda não tem conta? <a href="#" style="color:var(--primary); font-weight:700;" onclick="switchModal('loginModal','signupModal'); return false;">Contratar agora</a>
+      </p>
+    </div>
+  </div>
+
+  <!-- MODAL: CADASTRO -->
+  <div class="modal-backdrop" id="signupModal">
+    <div class="modal">
+      <button class="modal-close" onclick="closeModal('signupModal')">&times;</button>
+
+      <div id="signupFormWrap">
+        <h2>Criar conta no NF-Master</h2>
+        <p class="sub">Preencha os dados abaixo para começar seu autocadastro.</p>
+        <form onsubmit="handleSignup(event)">
+          <div class="form-group">
+            <label>CNPJ da empresa</label>
+            <div class="input-row">
+              <input type="text" id="regCnpj" class="form-control" placeholder="00.000.000/0000-00" maxlength="18" oninput="this.value = maskCnpj(this.value)" required />
+              <button type="button" class="btn btn-outline" onclick="fakeLookup()">Buscar</button>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Razão Social</label>
+            <input type="text" id="regRazao" class="form-control" placeholder="Nome da sua empresa" required />
+          </div>
+          <div class="form-group">
+            <label>E-mail de acesso</label>
+            <input type="email" id="regEmail" class="form-control" placeholder="voce@empresa.com.br" required />
+          </div>
+          <div class="form-group">
+            <label>Crie uma senha</label>
+            <input type="password" id="regPass" class="form-control" minlength="6" placeholder="Mínimo 6 caracteres" required />
+          </div>
+          <div class="form-group">
+            <label>Confirme a senha</label>
+            <input type="password" id="regPassConfirm" class="form-control" minlength="6" placeholder="Repita a senha" required />
+            <div class="error-msg" id="passError">As senhas não coincidem.</div>
+          </div>
+          <div class="check-group">
+            <input type="checkbox" id="chkTerms" required />
+            <label for="chkTerms">Li e aceito os <a href="#" onclick="return false;">Termos de Uso</a> e a <a href="#" onclick="return false;">Política de Privacidade</a>.</label>
+          </div>
+          <div class="check-group">
+            <input type="checkbox" id="chkNews" />
+            <label for="chkNews">Desejo receber notificações e novidades por e-mail (opcional).</label>
+          </div>
+          <button type="submit" class="btn btn-accent" style="width:100%; margin-top:8px;">Concluir cadastro</button>
+        </form>
+      </div>
+
+      <div id="signupSuccess" class="success-box" style="display:none;">
+        <div class="success-icon">✓</div>
+        <h2>Quase lá! Confirme seu e-mail</h2>
+        <p class="sub" style="margin-top:8px;">
+          Enviamos um link de confirmação para <strong id="confirmedEmail"></strong>.
+          Assim que confirmar, sua conta estará pronta para acessar o NF-Master.
+        </p>
+        <button class="btn btn-primary" style="width:100%;" onclick="switchModal('signupModal','loginModal')">Ir para o login</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function openModal(id) {
+      document.getElementById(id).classList.add('open');
+    }
+    function closeModal(id) {
+      document.getElementById(id).classList.remove('open');
+    }
+    function switchModal(fromId, toId) {
+      closeModal(fromId);
+      openModal(toId);
+      if (toId === 'signupModal') {
+        document.getElementById('signupFormWrap').style.display = 'block';
+        document.getElementById('signupSuccess').style.display = 'none';
+      }
+    }
+    function maskCnpj(v) {
+      v = v.replace(/\D/g, '').slice(0, 14);
+      v = v.replace(/^(\d{2})(\d)/, '$1.$2');
+      v = v.replace(/^(\d{2})\.(\d{3})(\d)/, '$1.$2.$3');
+      v = v.replace(/\.(\d{3})(\d)/, '.$1/$2');
+      v = v.replace(/(\d{4})(\d)/, '$1-$2');
+      return v;
+    }
+    async function fakeLookup() {
+      const digits = document.getElementById('regCnpj').value.replace(/\D/g, '');
+      if (digits.length !== 14) {
+        alert('Digite os 14 números do CNPJ.');
+        return;
+      }
+      const btn = event.target;
+      const originalText = btn.textContent;
+      btn.textContent = 'Buscando...';
+      btn.disabled = true;
+      try {
+        const res = await fetch(`https://brasilapi.com.br/api/cnpj/v1/${digits}`);
+        if (!res.ok) throw new Error('CNPJ não encontrado');
+        const data = await res.json();
+        document.getElementById('regRazao').value = data.razao_social || data.nome_fantasia || '';
+      } catch (err) {
+        alert('Não foi possível consultar o CNPJ agora. Preencha manualmente.');
+      } finally {
+        btn.textContent = originalText;
+        btn.disabled = false;
+      }
+    }
+    function handleSignup(e) {
+      e.preventDefault();
+      const p1 = document.getElementById('regPass').value;
+      const p2 = document.getElementById('regPassConfirm').value;
+      const err = document.getElementById('passError');
+      if (p1 !== p2) {
+        err.style.display = 'block';
+        return;
+      }
+      err.style.display = 'none';
+      document.getElementById('confirmedEmail').textContent = document.getElementById('regEmail').value;
+      document.getElementById('signupFormWrap').style.display = 'none';
+      document.getElementById('signupSuccess').style.display = 'block';
+    }
+    function handleLogin(e) {
+      e.preventDefault();
+      window.location.href = 'index.html';
+    }
+
+    // Proteção anti-cópia básica
+    document.addEventListener('contextmenu', e => e.preventDefault());
+    document.addEventListener('dragstart', e => e.preventDefault());
+  </script>
+</body>
+</html>
